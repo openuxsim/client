@@ -1,5 +1,6 @@
 // Step 5.6: one run. A finished run shows its report, which you can save or delete; a run going on
 // now, or one that failed, shows who is in it. The project's tabs stay above it, with Runs open.
+// Step 6.5: the run is real, so the page asks again every few seconds until it has finished.
 
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import BookmarkIcon from '@mui/icons-material/Bookmark'
@@ -13,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate, useOutletContext, useParams } from 'react-router'
 import { getRunReport } from '../../api/report.ts'
-import { deleteRun, getRun, setReportSaved, type Run } from '../../api/runs.ts'
+import { deleteRun, getRun, isActive, REFRESH_MS, setReportSaved, type Run } from '../../api/runs.ts'
 import PersonaCard from '../../components/PersonaCard.tsx'
 import ReportView from '../../components/ReportView.tsx'
 import RunStatus from '../../components/RunStatus.tsx'
@@ -29,7 +30,12 @@ export default function RunPage() {
   const runsPage = `/projects/${project.id}/runs`
 
   // The key starts with ['runs', project.id], so refreshing the project's runs refreshes this one too.
-  const run = useQuery({ queryKey: ['runs', project.id, runId], queryFn: () => getRun(project.id, runId), retry: false })
+  const run = useQuery({
+    queryKey: ['runs', project.id, runId],
+    queryFn: () => getRun(project.id, runId),
+    retry: false,
+    refetchInterval: (query) => (query.state.data && isActive(query.state.data) ? REFRESH_MS : false),
+  })
   // Only a finished run has a report, so wait to ask for it until the run says it is done.
   const report = useQuery({
     queryKey: ['reports', runId],
@@ -62,13 +68,19 @@ export default function RunPage() {
         <>
           <Header run={run.data} onSave={(saved) => save.mutate(saved)} onDelete={() => setConfirmingDelete(true)} />
 
-          {run.data.status === 'running' && (
+          {isActive(run.data) && (
             <Alert severity="info" icon={<CircularProgress size={20} />} sx={{ mb: 3, alignItems: 'center' }}>
-              This run is going on now. Its report appears here when every persona has finished.
+              {run.data.status === 'queued'
+                ? 'This run is waiting for its turn, as runs go one at a time. '
+                : 'This run is going on now. '}
+              Its report appears here when every persona has finished.
             </Alert>
           )}
           {run.data.status === 'failed' && (
-            <Alert severity="error" sx={{ mb: 3 }}>This run stopped with an error before its report was written.</Alert>
+            <Alert severity="error" sx={{ mb: 3 }}>
+              No persona finished their visit, so this run has no report. Each visit's worker.log, in the run
+              orchestrator's data/runs/{run.data.id} folder, says what went wrong.
+            </Alert>
           )}
           {run.data.status !== 'done' && <PersonaGrid run={run.data} />}
 
@@ -101,7 +113,7 @@ function Header({ run, onSave, onDelete }: { run: Run; onSave: (saved: boolean) 
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
           <RunStatus status={run.status} />
           <Typography variant="body2" color="text.secondary">
-            · {plural(run.personas.length, 'persona')} · started {timeAgo(run.startedAt)}
+            · {plural(run.personas.length, 'persona')} · started {timeAgo(run.createdAt)}
           </Typography>
         </Stack>
       </Box>

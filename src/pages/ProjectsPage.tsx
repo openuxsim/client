@@ -7,12 +7,18 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { Link as RouterLink } from 'react-router'
 import { listProjects, type ProjectSummary } from '../api/projects.ts'
+import { isActive, REFRESH_MS } from '../api/runs.ts'
 import RunStatus from '../components/RunStatus.tsx'
 import { timeAgo } from '../format.ts'
 
 export default function ProjectsPage() {
   // TanStack Query fetches the projects, remembers them, and tracks loading and errors for us.
-  const projects = useQuery({ queryKey: ['projects'], queryFn: listProjects })
+  // While a project's latest run has still to finish, ask again every few seconds to show when it does.
+  const projects = useQuery({
+    queryKey: ['projects'],
+    queryFn: listProjects,
+    refetchInterval: (query) => (query.state.data?.some((p) => p.lastRun && isActive(p.lastRun)) ? REFRESH_MS : false),
+  })
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -63,7 +69,7 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
           <RunStatus status={run?.status ?? null} />
           {run && (
             <Typography variant="body2" color="text.secondary">
-              · {[run.overall !== null && `${run.overall}/10 overall`, timeAgo(run.startedAt)].filter(Boolean).join(' · ')}
+              · {[run.overall !== null && `${run.overall}/10 overall`, timeAgo(run.createdAt)].filter(Boolean).join(' · ')}
             </Typography>
           )}
         </Stack>

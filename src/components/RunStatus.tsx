@@ -5,6 +5,7 @@ import { Box, Stack, Typography } from '@mui/material'
 import type { Run } from '../api/runs.ts'
 
 const RUN_STATUS = {
+  queued: { label: 'Queued', color: 'text.secondary' }, // step 6.5: waiting its turn
   running: { label: 'Running', color: 'primary.main' },
   done: { label: 'Done', color: 'success.main' },
   failed: { label: 'Failed', color: 'error.main' },

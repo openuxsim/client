@@ -3,15 +3,19 @@
 import { Alert, Box, Button, Card, CircularProgress, Container, Link, Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { Link as RouterLink, useOutletContext } from 'react-router'
-import { listRuns } from '../../api/runs.ts'
+import { isActive, listRuns, REFRESH_MS } from '../../api/runs.ts'
 import Detail from '../../components/Detail.tsx'
-import { timeAgo } from '../../format.ts'
+import { plural, timeAgo } from '../../format.ts'
 import type { ProjectContext } from './ProjectPage.tsx'
 
 export default function OverviewTab() {
   const { project } = useOutletContext<ProjectContext>()
-  const runs = useQuery({ queryKey: ['runs', project.id], queryFn: () => listRuns(project.id) })
-  const running = runs.data?.find((run) => run.status === 'running')
+  const runs = useQuery({
+    queryKey: ['runs', project.id],
+    queryFn: () => listRuns(project.id),
+    refetchInterval: (query) => (query.state.data?.some(isActive) ? REFRESH_MS : false), // until every run has finished
+  })
+  const running = runs.data?.find(isActive) // queued or running
   const latest = runs.data?.find((run) => run.status === 'done') // runs come newest first
   const runPage = (runId: string) => `/projects/${project.id}/runs/${runId}`
 
@@ -25,7 +29,8 @@ export default function OverviewTab() {
           action={<Button color="inherit" component={RouterLink} to={runPage(running.id)}>Watch</Button>}
           sx={{ mb: 3, alignItems: 'center' }}
         >
-          A run is going on now: {running.personas.length} personas ({running.audience}), started {timeAgo(running.startedAt)}.
+          {running.status === 'queued' ? 'A run is waiting for its turn' : 'A run is going on now'}:{' '}
+          {plural(running.personas.length, 'persona')} ({running.audience}), started {timeAgo(running.createdAt)}.
         </Alert>
       )}
 
@@ -48,7 +53,7 @@ export default function OverviewTab() {
                 <Typography component="span" color="text.secondary" sx={{ fontSize: 20 }}>/10 overall</Typography>
               </Typography>
               <Typography color="text.secondary" sx={{ mt: 1, mb: 2 }}>
-                {latest.personas.length} personas · {latest.audience} · {timeAgo(latest.startedAt)}
+                {plural(latest.personas.length, 'persona')} · {latest.audience} · {timeAgo(latest.createdAt)}
               </Typography>
               <Button variant="outlined" component={RouterLink} to={runPage(latest.id)}>View report</Button>
             </>

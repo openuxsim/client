@@ -80,7 +80,7 @@ export default function NewRunPage() {
   })
 
   const start = useMutation({
-    mutationFn: () => startRun(project.id, { audience, personas: drafts.map((draft) => draft.persona) }),
+    mutationFn: () => startRun(project, { audience, personas: drafts.map((draft) => draft.persona) }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['runs', project.id] })
       await queryClient.invalidateQueries({ queryKey: ['projects'] }) // the project card's latest run

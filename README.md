@@ -3,19 +3,25 @@
 The OpenUXSim dashboard: projects, their runs and reports (React + TypeScript + Vite, Material UI with
 Google's dark theme).
 
-Projects and runs are sample data kept in your browser for now (`src/api/fakeStore.ts`), until the
-services that store them exist. A finished run's report is made up from its personas when you open it,
-so its numbers and words are samples too. To start again from the samples, delete `openuxsim.projects` and
-`openuxsim.runs` in the browser's local storage (DevTools → Application → Local storage).
+Runs are real: the [run orchestrator](https://github.com/openuxsim/run-orchestrator-service) keeps them
+and sends each persona to the [agent worker](https://github.com/openuxsim/agent-worker-service), and a
+run's report is the reports the worker wrote. Projects and saved personas are still sample data kept in
+your browser (`src/api/fakeStore.ts`), until a service stores them. To start again from the samples,
+delete `openuxsim.projects` and `openuxsim.personas` in the browser's local storage (DevTools →
+Application → Local storage).
 
 ## Run it
+
+Start the run orchestrator first (see its README; it runs the agent worker, which needs its model). Then:
 
 ```
 npm install
 npm run dev
 ```
 
-Then open the address it prints (http://localhost:5173).
+Then open the address it prints (http://localhost:5173). The dev server forwards `/api` to the run
+orchestrator at http://127.0.0.1:8000 (`vite.config.ts`). Without it, the pages that show runs say that
+the orchestrator answered with an error.
 
 ### The latest real run
 

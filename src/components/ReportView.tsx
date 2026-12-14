@@ -46,7 +46,14 @@ export default function ReportView({ report }: { report: RunReport }) {
         </Card>
         <Card sx={{ p: 3 }}>
           <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>Summary</Typography>
-          <Typography>{report.summary}</Typography>
+          {report.summary !== null ? (
+            <Typography>{report.summary}</Typography>
+          ) : (
+            <Typography color="text.secondary">
+              Not written yet. A paragraph about the whole run, written by the model, comes in a later step.
+              Until then, each persona's own review is below.
+            </Typography>
+          )}
         </Card>
       </Box>
 

@@ -1,5 +1,6 @@
 // Steps 5.1 and 5.6: reports. A visit is one persona's go at the website: the report.json the agent
 // worker writes. A run's report is every visit in the run, with one paragraph that sums them up.
+// Step 6.5: the run orchestrator sends the visits, as the worker wrote them.
 //
 // The worker is written in Python, so TypeScript cannot know what its file looks like. The Zod schema
 // below says it once: the file is checked against it, which names exactly what is wrong if the worker's
@@ -7,10 +8,8 @@
 // can never disagree. Only the parts the pages show are listed; Zod leaves out the rest.
 
 import { z } from 'zod'
-import { sampleReport } from './fakeStore.ts'
+import { callOrchestrator } from './orchestrator.ts'
 import { PersonaSchema } from './personas.ts'
-import { getProject } from './projects.ts'
-import { getRun } from './runs.ts'
 
 // Where the worker's real report is fetched from. The dev server forwards it to the worker's output folder (vite.config.ts).
 export const REPORT_FOLDER = '/worker-output'
@@ -60,18 +59,23 @@ export type Visit = z.infer<typeof VisitSchema>
 
 export const RunReportSchema = z.object({
   runId: z.string(),
-  summary: z.string(), // one paragraph about the whole run, written by the model
+  summary: z.string().nullable(), // one paragraph about the whole run, written by the model; null until that is built
   visits: z.array(VisitSchema).min(1), // one for each persona, in the order they went
 })
 
 export type RunReport = z.infer<typeof RunReportSchema>
 
-/** The report of a finished run. FAKE for now: sample visits made up from the run's personas
- * (fakeStore.ts). The run service will send the reports the agent worker wrote instead. */
+// The part of a run with its visits (GET /api/v1/runs/{id}) that a report needs. A visit is null
+// while that persona has not finished, or if their visit failed.
+const RunVisitsSchema = z.object({ project_id: z.string(), visits: z.array(VisitSchema.nullable()) })
+
+/** The report of a run: the visits that finished. The summary paragraph is not written yet (null). */
 export async function getRunReport(projectId: string, runId: string): Promise<RunReport> {
-  const run = await getRun(projectId, runId)
-  if (run.status !== 'done') throw new Error('This run has no report: it has not finished.')
-  return RunReportSchema.parse(sampleReport(run, await getProject(projectId)))
+  const run = RunVisitsSchema.parse(await callOrchestrator(`/runs/${encodeURIComponent(runId)}`))
+  if (run.project_id !== projectId) throw new Error(`This project has no run with the id "${runId}".`)
+  const visits = run.visits.filter((visit) => visit !== null)
+  if (visits.length === 0) throw new Error('No persona finished their visit, so this run has no report.')
+  return { runId, summary: null, visits }
 }
 
 /** Step 5.1: fetch the agent worker's latest real visit and check that it has the expected shape. */
