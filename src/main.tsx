@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import TopBar from './components/TopBar.tsx'
 import LatestRunPage from './pages/LatestRunPage.tsx'
+import NewProjectPage from './pages/NewProjectPage.tsx'
 import NotBuiltYet from './pages/NotBuiltYet.tsx'
 import ProjectsPage from './pages/ProjectsPage.tsx'
 import { theme } from './theme.ts'
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
           <TopBar />
           <Routes>
             <Route path="/" element={<ProjectsPage />} />
+            <Route path="/new" element={<NewProjectPage />} />
             {/* The real latest run from the agent worker, until step 5.6 builds the report page. */}
             <Route path="/latest-run" element={<LatestRunPage />} />
             <Route path="*" element={<NotBuiltYet />} />

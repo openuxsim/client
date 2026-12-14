@@ -53,6 +53,16 @@ const SAMPLE_PROJECTS: Project[] = [
   },
 ]
 
+// Step 5.3: what the New project form must provide; the rest (id, dates, runs) is filled in on saving.
+// The messages are shown under the form's fields.
+export const NewProjectSchema = z.object({
+  url: z.url({ protocol: /^https?$/, error: 'Paste the full link of a website, like https://example.com' }),
+  name: z.string().trim().min(1, 'Give the project a name'),
+  task: z.string().trim().min(1, 'Describe the task, or choose Explore everything').nullable(),
+})
+
+export type NewProject = z.infer<typeof NewProjectSchema>
+
 /** All projects, newest first. The first time, the sample projects are saved and returned. */
 export async function listProjects(): Promise<Project[]> {
   const saved = localStorage.getItem(STORAGE_KEY)
@@ -61,4 +71,17 @@ export async function listProjects(): Promise<Project[]> {
   }
   const projects = z.array(ProjectSchema).parse(saved === null ? SAMPLE_PROJECTS : JSON.parse(saved))
   return projects.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/** Step 5.3: save a new project and return it. It is checked again here, as the real service will. */
+export async function createProject(input: NewProject): Promise<Project> {
+  const project = ProjectSchema.parse({
+    ...NewProjectSchema.parse(input),
+    id: crypto.randomUUID(), // the real service will choose its own ids
+    createdAt: new Date().toISOString(),
+    lastRun: null,
+  })
+  const projects = await listProjects()
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([project, ...projects]))
+  return project
 }
