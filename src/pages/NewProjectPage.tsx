@@ -35,9 +35,9 @@ export default function NewProjectPage() {
 
   const save = useMutation({
     mutationFn: createProject,
-    onSuccess: async () => {
+    onSuccess: async (project) => {
       await queryClient.invalidateQueries({ queryKey: ['projects'] }) // fetch the list again, with the new project
-      navigate('/')
+      navigate(`/projects/${project.id}`) // open the new project, as Vercel does (step 5.4)
     },
   })
 

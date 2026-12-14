@@ -3,8 +3,9 @@
 The OpenUXSim dashboard: projects, their runs and reports (React + TypeScript + Vite, Material UI with
 Google's dark theme).
 
-The projects are sample data kept in your browser for now, until the service that stores them exists.
-To start again from the samples, delete `openuxsim.projects` in the browser's local storage.
+Projects and runs are sample data kept in your browser for now (`src/api/fakeStore.ts`), until the
+services that store them exist. To start again from the samples, delete `openuxsim.projects` and
+`openuxsim.runs` in the browser's local storage (DevTools → Application → Local storage).
 
 ## Run it
 

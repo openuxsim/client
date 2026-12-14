@@ -6,15 +6,9 @@ import {
 } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { Link as RouterLink } from 'react-router'
-import { listProjects, type Project } from '../api/projects.ts'
+import { listProjects, type ProjectSummary } from '../api/projects.ts'
+import RunStatus from '../components/RunStatus.tsx'
 import { timeAgo } from '../format.ts'
-
-// How each state of the latest run is shown: its word and the colour of its dot.
-const RUN_STATUS = {
-  running: { label: 'Running', color: 'primary.main' },
-  done: { label: 'Done', color: 'success.main' },
-  failed: { label: 'Failed', color: 'error.main' },
-} as const
 
 export default function ProjectsPage() {
   // TanStack Query fetches the projects, remembers them, and tracks loading and errors for us.
@@ -46,7 +40,7 @@ export default function ProjectsPage() {
 }
 
 /** One project: its name and site, what the personas do there, and how its latest run went. */
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project }: { project: ProjectSummary }) {
   const run = project.lastRun
   return (
     <Card>
@@ -65,19 +59,13 @@ function ProjectCard({ project }: { project: Project }) {
           {project.task ?? 'Explore everything'}
         </Typography>
 
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 2 }}>
-          <Box
-            sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: run ? RUN_STATUS[run.status].color : 'text.disabled' }}
-          />
-          <Typography variant="body2" color="text.secondary">
-            {run
-              ? [
-                  RUN_STATUS[run.status].label,
-                  run.overall !== null && `${run.overall}/10 overall`,
-                  timeAgo(run.startedAt),
-                ].filter(Boolean).join(' · ')
-              : 'No runs yet'}
-          </Typography>
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 2 }}>
+          <RunStatus status={run?.status ?? null} />
+          {run && (
+            <Typography variant="body2" color="text.secondary">
+              · {[run.overall !== null && `${run.overall}/10 overall`, timeAgo(run.startedAt)].filter(Boolean).join(' · ')}
+            </Typography>
+          )}
         </Stack>
       </CardActionArea>
     </Card>

@@ -20,6 +20,7 @@ export const theme = createTheme({
   palette: {
     mode: 'dark',
     primary: { main: GOOGLE.blue, contrastText: GOOGLE.background }, // blue buttons with dark text, as Google does
+    info: { main: GOOGLE.blue }, // notices such as "a run is going on now"
     success: { main: GOOGLE.green },
     warning: { main: GOOGLE.yellow },
     error: { main: GOOGLE.red },
@@ -40,6 +41,8 @@ export const theme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: { root: { borderRadius: 999, paddingInline: 20 } }, // pill-shaped
     },
+    // MUI's standard dark-mode notices are near-black boxes; outlined ones sit on the page's own grey.
+    MuiAlert: { defaultProps: { variant: 'outlined' } },
     MuiCard: {
       defaultProps: { variant: 'outlined' },
       styleOverrides: { root: { borderRadius: 12 } },
