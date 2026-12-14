@@ -1,7 +1,9 @@
 // Step 5.1: show the latest run: what the agent tried, as whom, how it ended, and every step it took.
+// Since step 5.2 it lives at /latest-run, until the report page of step 5.6 takes its place.
 
+import { Alert, Container } from '@mui/material'
 import { useEffect, useState } from 'react'
-import { loadReport, type Report } from './report.ts'
+import { loadReport, type Report } from '../api/report.ts'
 
 // How a run ended, in words. The keys are the worker's `result.status` values.
 const ENDINGS: Record<Report['result']['status'], string> = {
@@ -12,7 +14,7 @@ const ENDINGS: Record<Report['result']['status'], string> = {
   step_limit: 'Ran out of steps',
 }
 
-export default function App() {
+export default function LatestRunPage() {
   const [report, setReport] = useState<Report | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -23,23 +25,23 @@ export default function App() {
 
   if (error) {
     return (
-      <main>
+      <Container component="main" maxWidth="md" sx={{ py: 4 }}>
         <h1>Run report</h1>
-        <pre role="alert">{error}</pre>
-      </main>
+        <Alert severity="error" sx={{ whiteSpace: 'pre-wrap' }}>{error}</Alert>
+      </Container>
     )
   }
   if (!report) {
     return (
-      <main>
+      <Container component="main" maxWidth="md" sx={{ py: 4 }}>
         <p>Loading the report…</p>
-      </main>
+      </Container>
     )
   }
 
   const { persona, result } = report
   return (
-    <main>
+    <Container component="main" maxWidth="md" sx={{ py: 4 }}>
       <h1>{report.goal}</h1>
       <p>
         on <a href={report.url}>{report.url}</a>
@@ -68,6 +70,6 @@ export default function App() {
           </li>
         ))}
       </ol>
-    </main>
+    </Container>
   )
 }

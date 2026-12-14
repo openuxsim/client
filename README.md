@@ -1,24 +1,27 @@
 # OpenUXSim client
 
-The OpenUXSim dashboard (React + TypeScript + Vite). For now it shows the latest run report from the
-agent worker (`agent-worker-service`).
+The OpenUXSim dashboard: projects, their runs and reports (React + TypeScript + Vite, Material UI with
+Google's dark theme).
+
+The projects are sample data kept in your browser for now, until the service that stores them exists.
+To start again from the samples, delete `openuxsim.projects` in the browser's local storage.
 
 ## Run it
 
-It needs two terminals.
+```
+npm install
+npm run dev
+```
 
-1. In `agent-worker-service`, serve the output folder, where every run writes `report.json` and its
-   step screenshots. `--bind 127.0.0.1` keeps it on this computer only.
+Then open the address it prints (http://localhost:5173).
 
-   ```
-   python -m http.server 8001 --bind 127.0.0.1 --directory output
-   ```
+### The latest real run
 
-2. Here, install once, then start the dev server and open the address it prints (http://localhost:5173):
+`/latest-run` shows the agent worker's latest `report.json`. It needs the worker's output folder served
+as well, in a second terminal in `agent-worker-service` (`--bind 127.0.0.1` keeps it on this computer):
 
-   ```
-   npm install
-   npm run dev
-   ```
+```
+python -m http.server 8001 --bind 127.0.0.1 --directory output
+```
 
 After the agent finishes a new run, reload the page to see it.
