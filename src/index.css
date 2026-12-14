@@ -1,0 +1,19 @@
+/* Plain, readable defaults. The real layout and styling come in step 5.2. */
+:root {
+  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light dark; /* follow the computer's light or dark mode */
+}
+
+main {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+pre {
+  white-space: pre-wrap;
+}
