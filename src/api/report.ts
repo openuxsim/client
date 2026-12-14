@@ -1,20 +1,19 @@
-// Step 5.1: the run report the agent worker writes (its output/report.json), and loading it.
+// Steps 5.1 and 5.6: reports. A visit is one persona's go at the website: the report.json the agent
+// worker writes. A run's report is every visit in the run, with one paragraph that sums them up.
 //
-// The worker is written in Python, so TypeScript cannot know what the file looks like. The Zod schema
-// below says it once: loadReport() checks the file against it and names exactly what is wrong if the
-// worker's format changes, and the `Report` type is worked out from the same schema, so the type and
-// the check can never disagree. Only the parts this page shows are listed; Zod leaves out the rest.
+// The worker is written in Python, so TypeScript cannot know what its file looks like. The Zod schema
+// below says it once: the file is checked against it, which names exactly what is wrong if the worker's
+// format changes, and the `Visit` type is worked out from the same schema, so the type and the check
+// can never disagree. Only the parts the pages show are listed; Zod leaves out the rest.
 
 import { z } from 'zod'
+import { sampleReport } from './fakeStore.ts'
+import { PersonaSchema } from './personas.ts'
+import { getProject } from './projects.ts'
+import { getRun } from './runs.ts'
 
-// Where reports are fetched from. The dev server forwards it to the worker's output folder (vite.config.ts).
+// Where the worker's real report is fetched from. The dev server forwards it to the worker's output folder (vite.config.ts).
 export const REPORT_FOLDER = '/worker-output'
-
-const PersonaSchema = z.object({
-  name: z.string(),
-  age: z.number(),
-  background: z.string(),
-})
 
 const StepSchema = z.object({
   step: z.number(),
@@ -23,10 +22,10 @@ const StepSchema = z.object({
   frustration: z.number(), // 0 calm, 10 about to leave
 })
 
-const ReportSchema = z.object({
+export const VisitSchema = z.object({
   url: z.string(),
   goal: z.string(),
-  persona: PersonaSchema.nullable(), // null when the run had no persona
+  persona: PersonaSchema.nullable(), // null when the agent ran without a persona
   model: z.string(),
   finished_at: z.string(),
   run_seconds: z.number(),
@@ -34,13 +33,49 @@ const ReportSchema = z.object({
     status: z.enum(['done', 'give_up', 'frustrated', 'stuck', 'step_limit']),
     final_url: z.string(),
   }),
+  measured: z.object({
+    steps: z.number(),
+    changed_nothing: z.number(), // actions after which the screen stayed the same
+    went_back: z.number(),
+    waiting_seconds: z.number(), // all the time spent waiting for pages
+  }),
+  // How the first page looked to the persona, before doing anything. Null without a persona.
+  first_impression: z.object({ reaction: z.string(), overall: z.number() }).nullable(),
   steps: z.array(StepSchema),
+  // The persona looking back on the visit, every score out of 10. Null without a persona.
+  review: z
+    .object({
+      summary: z.string(),
+      biggest_problem: z.string(),
+      ease: z.number(),
+      speed: z.number(),
+      simplicity: z.number(),
+      overall: z.number(),
+      would_return: z.boolean(),
+    })
+    .nullable(),
 })
 
-export type Report = z.infer<typeof ReportSchema>
+export type Visit = z.infer<typeof VisitSchema>
 
-/** Fetch the latest run's report and check that it has the shape this page expects. */
-export async function loadReport(): Promise<Report> {
+export const RunReportSchema = z.object({
+  runId: z.string(),
+  summary: z.string(), // one paragraph about the whole run, written by the model
+  visits: z.array(VisitSchema).min(1), // one for each persona, in the order they went
+})
+
+export type RunReport = z.infer<typeof RunReportSchema>
+
+/** The report of a finished run. FAKE for now: sample visits made up from the run's personas
+ * (fakeStore.ts). The run service will send the reports the agent worker wrote instead. */
+export async function getRunReport(projectId: string, runId: string): Promise<RunReport> {
+  const run = await getRun(projectId, runId)
+  if (run.status !== 'done') throw new Error('This run has no report: it has not finished.')
+  return RunReportSchema.parse(sampleReport(run, await getProject(projectId)))
+}
+
+/** Step 5.1: fetch the agent worker's latest real visit and check that it has the expected shape. */
+export async function loadLatestVisit(): Promise<Visit> {
   // no-store: always ask again, so reloading the page shows a run that finished since.
   const response = await fetch(`${REPORT_FOLDER}/report.json`, { cache: 'no-store' })
   if (!response.ok) {
@@ -49,9 +84,47 @@ export async function loadReport(): Promise<Report> {
         "Is the worker's file server running, and has the agent finished a run? See README.md.",
     )
   }
-  const checked = ReportSchema.safeParse(await response.json())
+  const checked = VisitSchema.safeParse(await response.json())
   if (!checked.success) {
     throw new Error(`The report is not in the expected shape:\n${z.prettifyError(checked.error)}`)
   }
   return checked.data
+}
+
+/** The scores of a run, put together from its visits. Every score is out of 10. */
+export type Combined = {
+  overall: number | null // null when no visit has that score (the agent ran without personas)
+  ease: number | null
+  speed: number | null
+  simplicity: number | null
+  looks: number | null // the first impression
+  frustration: number | null // how frustrated each persona got at the worst moment; lower is better
+  reachedGoal: number // how many visits reached the goal
+  wouldReturn: number // how many of the reviewed visits would come back
+  reviewed: number // how many visits have a review
+}
+
+/** The average, to one decimal place, or null for no numbers. */
+function average(numbers: number[]): number | null {
+  if (numbers.length === 0) return null
+  const sum = numbers.reduce((total, number) => total + number, 0)
+  return Math.round((sum / numbers.length) * 10) / 10
+}
+
+/** Put the visits' scores together: each score is the average over the personas. */
+export function combineVisits(visits: Visit[]): Combined {
+  const reviews = visits.flatMap((visit) => visit.review ?? [])
+  return {
+    overall: average(reviews.map((review) => review.overall)),
+    ease: average(reviews.map((review) => review.ease)),
+    speed: average(reviews.map((review) => review.speed)),
+    simplicity: average(reviews.map((review) => review.simplicity)),
+    looks: average(visits.flatMap((visit) => visit.first_impression?.overall ?? [])),
+    frustration: average(
+      visits.flatMap((visit) => (visit.steps.length ? Math.max(...visit.steps.map((step) => step.frustration)) : [])),
+    ),
+    reachedGoal: visits.filter((visit) => visit.result.status === 'done').length,
+    wouldReturn: reviews.filter((review) => review.would_return).length,
+    reviewed: reviews.length,
+  }
 }

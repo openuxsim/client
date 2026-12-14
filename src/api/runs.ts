@@ -1,4 +1,4 @@
-// Step 5.4: runs. A run is one go of a project's personas at its website, and the report that came out of it.
+// Steps 5.4–5.6: runs. A run is one go of a project's personas at its website, and the report that came out of it.
 
 import { z } from 'zod'
 import { readStore, writeStore } from './fakeStore.ts'
@@ -52,4 +52,21 @@ export async function startRun(projectId: string, input: NewRun): Promise<Run> {
   })
   writeStore('openuxsim.runs', [run, ...readRuns()])
   return run
+}
+
+/** Step 5.6: one run of a project. */
+export async function getRun(projectId: string, runId: string): Promise<Run> {
+  const run = readRuns().find((r) => r.id === runId && r.projectId === projectId)
+  if (!run) throw new Error(`This project has no run with the id "${runId}".`)
+  return run
+}
+
+/** Step 5.6: keep a run's report (`saved` true), or stop keeping it. */
+export async function setReportSaved(runId: string, saved: boolean): Promise<void> {
+  writeStore('openuxsim.runs', readRuns().map((run) => (run.id === runId ? { ...run, reportSaved: saved } : run)))
+}
+
+/** Step 5.6: delete a run, and its report with it. */
+export async function deleteRun(runId: string): Promise<void> {
+  writeStore('openuxsim.runs', readRuns().filter((run) => run.id !== runId))
 }

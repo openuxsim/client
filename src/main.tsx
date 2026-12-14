@@ -15,6 +15,7 @@ import NewRunPage from './pages/project/NewRunPage.tsx'
 import OverviewTab from './pages/project/OverviewTab.tsx'
 import PersonasTab from './pages/project/PersonasTab.tsx'
 import ProjectPage from './pages/project/ProjectPage.tsx'
+import RunPage from './pages/project/RunPage.tsx'
 import RunsTab from './pages/project/RunsTab.tsx'
 import ProjectsPage from './pages/ProjectsPage.tsx'
 import { theme } from './theme.ts'
@@ -36,10 +37,12 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<OverviewTab />} />
               <Route path="runs" element={<RunsTab />} />
               <Route path="runs/new" element={<NewRunPage />} />
+              {/* "new" is a fixed word, so it wins over :runId, which matches any run's id. */}
+              <Route path="runs/:runId" element={<RunPage />} />
               <Route path="personas" element={<PersonasTab />} />
               <Route path="*" element={<NotBuiltYet />} />
             </Route>
-            {/* The real latest run from the agent worker, until step 5.6 builds the report page. */}
+            {/* The agent worker's latest real visit, on the same report as a run's, until runs are real. */}
             <Route path="/latest-run" element={<LatestRunPage />} />
             <Route path="*" element={<NotBuiltYet />} />
           </Routes>

@@ -20,3 +20,6 @@ export function timeAgo(iso: string, now = Date.now()): string {
   }
   return 'just now'
 }
+
+/** Step 5.6: a count and its word, e.g. "1 persona", "3 personas". */
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
