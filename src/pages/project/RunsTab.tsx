@@ -36,7 +36,7 @@ export default function RunsTab() {
               <Box sx={{ width: 100, flexShrink: 0 }}><RunStatus status={run.status} /></Box>
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Typography noWrap>{run.audience}</Typography>
-                <Typography variant="body2" color="text.secondary">{run.personaCount} personas</Typography>
+                <Typography variant="body2" color="text.secondary">{run.personas.length} personas</Typography>
               </Box>
               <Typography sx={{ width: 60, flexShrink: 0 }}>{run.overall !== null ? `${run.overall}/10` : '–'}</Typography>
               <Box sx={{ width: 120, flexShrink: 0 }}>

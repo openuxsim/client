@@ -2,9 +2,9 @@
 
 import { Alert, Box, Button, Card, CircularProgress, Container, Link, Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
 import { Link as RouterLink, useOutletContext } from 'react-router'
 import { listRuns } from '../../api/runs.ts'
+import Detail from '../../components/Detail.tsx'
 import { timeAgo } from '../../format.ts'
 import type { ProjectContext } from './ProjectPage.tsx'
 
@@ -25,7 +25,7 @@ export default function OverviewTab() {
           action={<Button color="inherit" component={RouterLink} to={runPage(running.id)}>Watch</Button>}
           sx={{ mb: 3, alignItems: 'center' }}
         >
-          A run is going on now: {running.personaCount} personas ({running.audience}), started {timeAgo(running.startedAt)}.
+          A run is going on now: {running.personas.length} personas ({running.audience}), started {timeAgo(running.startedAt)}.
         </Alert>
       )}
 
@@ -48,7 +48,7 @@ export default function OverviewTab() {
                 <Typography component="span" color="text.secondary" sx={{ fontSize: 20 }}>/10 overall</Typography>
               </Typography>
               <Typography color="text.secondary" sx={{ mt: 1, mb: 2 }}>
-                {latest.personaCount} personas · {latest.audience} · {timeAgo(latest.startedAt)}
+                {latest.personas.length} personas · {latest.audience} · {timeAgo(latest.startedAt)}
               </Typography>
               <Button variant="outlined" component={RouterLink} to={runPage(latest.id)}>View report</Button>
             </>
@@ -60,15 +60,5 @@ export default function OverviewTab() {
         </Card>
       </Box>
     </Container>
-  )
-}
-
-/** A small grey label with its value under it, as Google's settings pages show details. */
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <Typography variant="body2" color="text.secondary">{label}</Typography>
-      <Typography component="div" sx={{ overflowWrap: 'anywhere' }}>{children}</Typography>
-    </div>
   )
 }

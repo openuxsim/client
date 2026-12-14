@@ -9,6 +9,9 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ]
 const RELATIVE = new Intl.RelativeTimeFormat('en', { numeric: 'auto' }) // "yesterday" rather than "1 day ago"
 
+/** Step 5.5: the word with a capital first letter, e.g. "low" → "Low". */
+export const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
 /** How long ago `iso` was, in words, e.g. "3 hours ago". Anything under a minute is "just now". */
 export function timeAgo(iso: string, now = Date.now()): string {
   const seconds = (new Date(iso).getTime() - now) / 1000

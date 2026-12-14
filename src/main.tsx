@@ -11,7 +11,9 @@ import TopBar from './components/TopBar.tsx'
 import LatestRunPage from './pages/LatestRunPage.tsx'
 import NewProjectPage from './pages/NewProjectPage.tsx'
 import NotBuiltYet from './pages/NotBuiltYet.tsx'
+import NewRunPage from './pages/project/NewRunPage.tsx'
 import OverviewTab from './pages/project/OverviewTab.tsx'
+import PersonasTab from './pages/project/PersonasTab.tsx'
 import ProjectPage from './pages/project/ProjectPage.tsx'
 import RunsTab from './pages/project/RunsTab.tsx'
 import ProjectsPage from './pages/ProjectsPage.tsx'
@@ -33,6 +35,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/projects/:projectId" element={<ProjectPage />}>
               <Route index element={<OverviewTab />} />
               <Route path="runs" element={<RunsTab />} />
+              <Route path="runs/new" element={<NewRunPage />} />
+              <Route path="personas" element={<PersonasTab />} />
               <Route path="*" element={<NotBuiltYet />} />
             </Route>
             {/* The real latest run from the agent worker, until step 5.6 builds the report page. */}
