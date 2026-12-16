@@ -5,7 +5,8 @@ Google's dark theme).
 
 Runs are real: the [run orchestrator](https://github.com/openuxsim/run-orchestrator-service) keeps them
 and sends each persona to the [agent worker](https://github.com/openuxsim/agent-worker-service), and a
-run's report is the reports the worker wrote. Projects and saved personas are still sample data kept in
+run's report is the reports the worker wrote. The New run wizard's personas are written by the agent
+worker for the audience you describe. Projects and saved personas are still sample data kept in
 your browser (`src/api/fakeStore.ts`), until a service stores them. To start again from the samples,
 delete `openuxsim.projects` and `openuxsim.personas` in the browser's local storage (DevTools →
 Application → Local storage).

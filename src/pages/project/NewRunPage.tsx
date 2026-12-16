@@ -144,8 +144,7 @@ export default function NewRunPage() {
       {step === 1 && (
         <Stack spacing={3}>
           <Alert severity="info">
-            These are sample personas for now. Once the persona generator is connected, they will be written for
-            “{audience.trim()}”.
+            These personas were written for “{audience.trim()}”. Edit any of them, or save the ones you like.
           </Alert>
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
             {drafts.map((draft) => (
@@ -218,7 +217,7 @@ export default function NewRunPage() {
             </Stack>
           </Card>
           <Alert severity="info">
-            For now starting only records the run as running: nothing visits the site until the run service exists.
+            Each persona visits the website in turn, one after another, so a run takes a few minutes.
           </Alert>
           {start.isError && <Alert severity="error">Could not start the run: {start.error.message}</Alert>}
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>

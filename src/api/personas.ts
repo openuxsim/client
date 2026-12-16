@@ -2,7 +2,8 @@
 // keep ("save") the ones it likes, to use again in later runs.
 
 import { z } from 'zod'
-import { readStore, SAMPLE_PERSONAS, writeStore } from './fakeStore.ts'
+import { readStore, writeStore } from './fakeStore.ts'
+import { callOrchestrator } from './orchestrator.ts'
 
 export const LEVELS = ['low', 'medium', 'high'] as const
 export const SPEEDS = ['fast', 'average', 'slow'] as const
@@ -36,13 +37,9 @@ export const SavedPersonaSchema = z.object({
 
 export type SavedPersona = z.infer<typeof SavedPersonaSchema>
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/** Personas for a run. FAKE for now: `count` of the sample personas in a random order, whatever the
- * audience. The persona generator in the agent worker will write real ones for `_audience`. */
-export async function generatePersonas(_audience: string, count: number): Promise<Persona[]> {
-  await pause(800) // the real generator will take a while; this shows the waiting state meanwhile
-  return SAMPLE_PERSONAS.toSorted(() => Math.random() - 0.5).slice(0, count)
+/** Step 6.6: personas for a run, written by the agent worker for this `audience` (who the website is for). */
+export async function generatePersonas(audience: string, count: number): Promise<Persona[]> {
+  return z.array(PersonaSchema).parse(await callOrchestrator('/personas/generate', 'POST', { audience, count }))
 }
 
 function readSaved(): SavedPersona[] {
