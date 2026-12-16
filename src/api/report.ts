@@ -59,23 +59,27 @@ export type Visit = z.infer<typeof VisitSchema>
 
 export const RunReportSchema = z.object({
   runId: z.string(),
-  summary: z.string().nullable(), // one paragraph about the whole run, written by the model; null until that is built
+  summary: z.string().nullable(), // one paragraph about the whole run, written by the agent worker; null if it was not written
   visits: z.array(VisitSchema).min(1), // one for each persona, in the order they went
 })
 
 export type RunReport = z.infer<typeof RunReportSchema>
 
-// The part of a run with its visits (GET /api/v1/runs/{id}) that a report needs. A visit is null
-// while that persona has not finished, or if their visit failed.
-const RunVisitsSchema = z.object({ project_id: z.string(), visits: z.array(VisitSchema.nullable()) })
+// The part of a run with its visits and summary (GET /api/v1/runs/{id}) that a report needs. A visit
+// is null while that persona has not finished, or if their visit failed.
+const RunVisitsSchema = z.object({
+  project_id: z.string(),
+  visits: z.array(VisitSchema.nullable()),
+  summary: z.string().nullable(), // step 6.7
+})
 
-/** The report of a run: the visits that finished. The summary paragraph is not written yet (null). */
+/** The report of a run: the summary paragraph and the visits that finished. */
 export async function getRunReport(projectId: string, runId: string): Promise<RunReport> {
   const run = RunVisitsSchema.parse(await callOrchestrator(`/runs/${encodeURIComponent(runId)}`))
   if (run.project_id !== projectId) throw new Error(`This project has no run with the id "${runId}".`)
   const visits = run.visits.filter((visit) => visit !== null)
   if (visits.length === 0) throw new Error('No persona finished their visit, so this run has no report.')
-  return { runId, summary: null, visits }
+  return { runId, summary: run.summary, visits }
 }
 
 /** Step 5.1: fetch the agent worker's latest real visit and check that it has the expected shape. */

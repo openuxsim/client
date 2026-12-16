@@ -1,5 +1,6 @@
 // Step 5.6: a report: what happened in one paragraph, the scores of all the personas put together,
 // then each persona's own visit. Used for a run's report and for the worker's latest real visit.
+// Step 6.7: the paragraph about the whole run is now written by the agent worker.
 
 import { Box, Card, Stack, Typography } from '@mui/material'
 import { combineVisits, type RunReport } from '../api/report.ts'
@@ -50,8 +51,7 @@ export default function ReportView({ report }: { report: RunReport }) {
             <Typography>{report.summary}</Typography>
           ) : (
             <Typography color="text.secondary">
-              Not written yet. A paragraph about the whole run, written by the model, comes in a later step.
-              Until then, each persona's own review is below.
+              No summary was written for this run. Each persona&apos;s own review is below.
             </Typography>
           )}
         </Card>
