@@ -1,8 +1,8 @@
 // Step 5.5: personas. Each is a person the agent plays while it uses the website, and a project can
 // keep ("save") the ones it likes, to use again in later runs.
+// Step 6.8: saved personas are real. The run orchestrator keeps them in Postgres.
 
 import { z } from 'zod'
-import { readStore, writeStore } from './fakeStore.ts'
 import { callOrchestrator } from './orchestrator.ts'
 
 export const LEVELS = ['low', 'medium', 'high'] as const
@@ -37,29 +37,39 @@ export const SavedPersonaSchema = z.object({
 
 export type SavedPersona = z.infer<typeof SavedPersonaSchema>
 
+const SavedPersonaWireSchema = z
+  .object({
+    id: z.string(),
+    project_id: z.string(),
+    saved_at: z.iso.datetime(),
+    persona: PersonaSchema,
+  })
+  .transform((saved) => ({
+    id: saved.id,
+    projectId: saved.project_id,
+    savedAt: saved.saved_at,
+    persona: saved.persona,
+  }))
+
 /** Step 6.6: personas for a run, written by the agent worker for this `audience` (who the website is for). */
 export async function generatePersonas(audience: string, count: number): Promise<Persona[]> {
   return z.array(PersonaSchema).parse(await callOrchestrator('/personas/generate', 'POST', { audience, count }))
 }
 
-function readSaved(): SavedPersona[] {
-  return z.array(SavedPersonaSchema).parse(readStore('openuxsim.personas'))
-}
-
 /** The personas saved for a project, most recently saved first. */
 export async function listSavedPersonas(projectId: string): Promise<SavedPersona[]> {
-  return readSaved()
-    .filter((saved) => saved.projectId === projectId)
-    .toSorted((a, b) => b.savedAt.localeCompare(a.savedAt))
+  const saved = z.array(SavedPersonaWireSchema).parse(
+    await callOrchestrator(`/personas?project_id=${encodeURIComponent(projectId)}`),
+  )
+  return saved.toSorted((a, b) => b.savedAt.localeCompare(a.savedAt))
 }
 
 /** Save a persona for a project, or replace the saved copy with this `id`. Returns what was saved. */
 export async function savePersona(projectId: string, persona: Persona, id?: string): Promise<SavedPersona> {
-  const saved = SavedPersonaSchema.parse({ id: id ?? crypto.randomUUID(), projectId, savedAt: new Date().toISOString(), persona })
-  writeStore('openuxsim.personas', [saved, ...readSaved().filter((other) => other.id !== saved.id)])
-  return saved
+  const body = { id: id ?? null, project_id: projectId, persona: PersonaSchema.parse(persona) }
+  return SavedPersonaWireSchema.parse(await callOrchestrator('/personas', 'POST', body))
 }
 
 export async function removeSavedPersona(id: string): Promise<void> {
-  writeStore('openuxsim.personas', readSaved().filter((saved) => saved.id !== id))
+  await callOrchestrator(`/personas/${encodeURIComponent(id)}`, 'DELETE')
 }
