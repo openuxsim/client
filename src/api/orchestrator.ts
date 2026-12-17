@@ -1,10 +1,10 @@
 // Step 6.5: the run orchestrator (the run-orchestrator-service repo) keeps the runs and sends each
-// persona to the agent worker. The dev server forwards /api to it (vite.config.ts), so the page calls
-// its own address and the browser needs no cross-site permission.
+// persona to the agent worker. Locally the dev server forwards /api to it (vite.config.ts), so the
+// page calls its own address. Deployed, VITE_API_URL points at the orchestrator's HTTPS address.
 
 import { z } from 'zod'
 
-const API = '/api/v1'
+const API = import.meta.env.VITE_API_URL ?? '/api/v1'
 
 // How FastAPI says what went wrong: a sentence, or for a request that failed its checks (422), a list
 // of the fields that are wrong.
